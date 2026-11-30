@@ -21,6 +21,22 @@ python -m experimentos.figura_aumento      # figura do aumento de dados
 - MNIST: 55.000 treino / 5.000 validação / 10.000 teste (teste usado só no E1).
 - Pesos em `pesos/`, históricos e figuras em `resultados/`.
 
+## Parte 2 – Base do Quadro: ajuste fino e E2
+O CSV da base tem as colunas `arquivo,rotulo,escritor,condicao,conjunto`
+(rótulo `X` = símbolo que não é dígito; divisão **por escritor**). Detalhes em `src/base_quadro.py`.
+
+Se os recortes estiverem em pastas `base_quadro/<escritor>/<condicao>/<rotulo>/*.png`, o CSV sai com:
+```
+python -m src.base_quadro ../base_quadro --teste E5,E6 --validacao E4
+```
+Depois:
+```
+python ajuste_fino.py --base ../base_quadro/base_quadro.csv            # -> pesos/cnn_ajustada.pt
+python -m experimentos.e2_quadro --base ../base_quadro/base_quadro.csv # -> resultados/e2_*
+```
+Recortes crus (traço escuro, fundo claro) são normalizados no estilo MNIST automaticamente;
+recortes 28×28 já normalizados pela percepção são usados como estão.
+
 ## Convenção de entrada dos modelos (IMPORTANTE para a percepção)
 Todos os modelos recebem `float32` com forma `(N, 1, 28, 28)`:
 - traço **branco (1.0)** sobre fundo **preto (0.0)**, valores em [0, 1] (pixel/255);

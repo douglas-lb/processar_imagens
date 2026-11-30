@@ -14,7 +14,7 @@ Como usar:
 
     - Escreva o número com caneta escura em papel claro (evite tela de celular).
     - Coloque o dígito INTEIRO dentro do retângulo verde.
-    - A imagem começa espelhada; pressione h para ligar/desligar o espelho.
+    - A imagem começa SEM espelho (espelhar inverte os dígitos); h liga/desliga.
     - Teclas:
         q / Esc  = sair
         s        = salvar quadro + 28x28 em capturas/
@@ -135,6 +135,12 @@ def ler_argumentos():
         help="força o modelo Keras (modelos/digitos.keras)",
     )
 
+    grupo.add_argument(
+        "--cnn-equipe",
+        action="store_true",
+        help="usa a CNN da equipe em PyTorch (redes_pytorch/pesos/cnn.pt)",
+    )
+
     parser.add_argument(
         "--modelo",
         type=Path,
@@ -149,9 +155,15 @@ def ler_argumentos():
     )
 
     parser.add_argument(
+        "--espelho",
+        action="store_true",
+        help="inicia com a imagem espelhada (padrão: sem espelho)",
+    )
+
+    parser.add_argument(
         "--sem-espelho",
         action="store_true",
-        help="inicia sem espelhar a imagem horizontalmente (padrão: espelhada)",
+        help="mantido por compatibilidade: a imagem já começa sem espelho",
     )
 
     parser.add_argument(
@@ -178,6 +190,10 @@ def carregar_modelo(argumentos):
     """
     Escolhe o modelo: --modelo > --keras > --tflite > TFLite se existir > Keras.
     """
+
+    if argumentos.cnn_equipe:
+        from modelo_pytorch import ModeloPyTorch
+        return ModeloPyTorch()
 
     if argumentos.modelo:
         return ModeloDigitos(argumentos.modelo)
@@ -568,8 +584,9 @@ def executar(argumentos):
         )
         return 1
 
-    # Espelho ligado por padrão (desliga só com --sem-espelho ou tecla h).
-    espelhar = not argumentos.sem_espelho
+    # Espelho DESLIGADO por padrão: espelhar inverte os dígitos (um 3 vira um
+    # "3 ao contrário") e a rede erra. Liga com --espelho ou tecla h.
+    espelhar = argumentos.espelho and not argumentos.sem_espelho
     fracao_roi = float(argumentos.roi)
 
     print(
