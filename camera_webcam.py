@@ -213,7 +213,7 @@ def abrir_camera(indice):
     Retorna None se não for possível usá-la.
     """
 
-    captura = cv2.VideoCapture(indice)
+    captura = cv2.VideoCapture(1)
 
     if not captura.isOpened():
         captura.release()
