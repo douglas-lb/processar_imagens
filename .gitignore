@@ -10,3 +10,4 @@ modelos/*.h5
 
 # Capturas da webcam (camera_webcam.py)
 capturas/
+fotos/*
