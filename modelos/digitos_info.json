@@ -1,15 +1,15 @@
 {
-  "data": "2026-11-17T23:16:24",
-  "dataset": "MNIST",
-  "divisao": "MNIST oficial (validação = 6000 imagens do treino)",
-  "epocas_solicitadas": 5,
+  "data": "2026-11-30T20:39:19",
+  "dataset": "dataset",
+  "divisao": "splits.json (por source_id)",
+  "epocas_solicitadas": 30,
   "semente": 42,
   "quantidades": {
-    "treino": 54000,
-    "validacao": 6000,
-    "teste": 10000
+    "treino": 4500,
+    "validacao": 540,
+    "teste": 540
   },
-  "acuracia_teste": 0.9915000200271606,
+  "acuracia_teste": 0.9777777791023254,
   "entrada": {
     "forma": [
       1,
