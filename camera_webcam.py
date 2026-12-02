@@ -104,7 +104,7 @@ PRETO = (0, 0, 0)
 def ler_argumentos():
 
     parser = argparse.ArgumentParser(
-        description="Reconhece dígitos (0-9) escritos à mão, em tempo real, pela webcam."
+        description="Reconhece dígitos (0-9) escritos à mão, em tempo real."
     )
 
     parser.add_argument(
