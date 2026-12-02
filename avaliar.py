@@ -50,7 +50,8 @@ def salvar_matriz(matriz, titulo, caminho=CAMINHO_MATRIZ):
 
     figura, eixo = plt.subplots(figsize=(8, 7))
 
-    ConfusionMatrixDisplay(matriz, display_labels=list(range(NUM_CLASSES))).plot(
+    rotulos = list(range(10))
+    ConfusionMatrixDisplay(matriz, display_labels=rotulos).plot(
         ax=eixo,
         cmap="Blues",
         colorbar=False,
@@ -102,15 +103,17 @@ def executar(argumentos):
         y_teste,
         previsoes,
         labels=list(range(NUM_CLASSES)),
+        target_names=[str(d) for d in range(10)],
         digits=4,
         zero_division=0,
     ))
 
     print("Matriz de confusão (linhas = verdadeiro, colunas = previsto):")
-    print("     " + " ".join(f"{d:>5}" for d in range(NUM_CLASSES)))
+    print("     " + " ".join(f"{d:>5}" for d in range(10)))
 
-    for numero, linha in enumerate(matriz):
-        print(f"{numero:>3}  " + " ".join(f"{v:>5}" for v in linha))
+    rotulos = list(range(10))
+    for rotulo, linha in zip(rotulos, matriz):
+        print(f"{rotulo:>3}  " + " ".join(f"{v:>5}" for v in linha))
 
     destino = Path(argumentos.saida) if argumentos.saida else CAMINHO_MATRIZ
     destino.parent.mkdir(parents=True, exist_ok=True)
