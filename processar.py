@@ -48,7 +48,8 @@ MINIMO_FOTOS_PARA_DIVIDIR = 5
 
 # Prefixo do nome do arquivo que indica o rótulo.
 # Exemplos: "7_foto.jpg", "7-xxx.png", "7.jpg".
-PADRAO_PREFIXO = re.compile(r"^([0-9])(?:[_\-\s.]|$)")
+CLASSE_NAO_DIGITO = "X"
+PADRAO_PREFIXO = re.compile(r"^(?:([0-9])|([xX]))(?:[_\-\s.]|$)")
 
 random.seed(SEMENTE)
 np.random.seed(SEMENTE)
@@ -59,14 +60,14 @@ GERADOR_AUMENTO = random.Random(SEMENTE)
 
 def criar_pastas():
     """
-    Cria uma pasta para cada classe, de 0 até 9.
+    Cria uma pasta para cada classe, de 0 até 9 e a pasta X.
     """
 
     PASTA_SAIDA.mkdir(exist_ok=True)
 
-    for numero in range(10):
+    for classe in [*range(10), "X"]:
 
-        pasta = PASTA_SAIDA / str(numero)
+        pasta = PASTA_SAIDA / str(classe)
 
         pasta.mkdir(exist_ok=True)
 
@@ -139,7 +140,10 @@ def sugerir_rotulo(caminho):
     if correspondencia is None:
         return None
 
-    return int(correspondencia.group(1))
+    numero, simbolo = correspondencia.groups()
+    if simbolo is not None:
+        return CLASSE_NAO_DIGITO
+    return int(numero)
 
 
 def perguntar_rotulo(sugestao):
@@ -150,13 +154,14 @@ def perguntar_rotulo(sugestao):
     """
 
     if sugestao is not None:
-        print(f"Sugestão pelo nome do arquivo: {sugestao}")
+        nome_sugestao = "não-dígito (X)" if sugestao == CLASSE_NAO_DIGITO else sugestao
+        print(f"Sugestão pelo nome do arquivo: {nome_sugestao}")
         pergunta = (
-            f"Enter confirma {sugestao}, digite 0-9 para corrigir "
+            f"Enter confirma {nome_sugestao}, digite 0-9/X para corrigir "
             f"ou S para pular: "
         )
     else:
-        pergunta = "Qual número está na imagem (0-9 ou S)? "
+        pergunta = "Qual classe está na imagem (0-9, X ou S)? "
 
     while True:
 
@@ -167,6 +172,9 @@ def perguntar_rotulo(sugestao):
 
         if resposta == "s":
             return None
+
+        if resposta == "x":
+            return CLASSE_NAO_DIGITO
 
         if resposta in [str(i) for i in range(10)]:
             return int(resposta)
@@ -180,11 +188,12 @@ def proximo_contador(numero):
     novas imagens nunca sobrescrevam imagens existentes.
     """
 
-    padrao = re.compile(rf"^{numero}_(\d+)\.png$")
+    prefixo = "X" if numero == CLASSE_NAO_DIGITO else str(numero)
+    padrao = re.compile(rf"^{prefixo}_(\d+)\.png$")
 
     maior = 0
 
-    for caminho in (PASTA_SAIDA / str(numero)).glob("*.png"):
+    for caminho in (PASTA_SAIDA / prefixo).glob("*.png"):
 
         correspondencia = padrao.match(caminho.name)
 
@@ -205,15 +214,15 @@ def salvar_imagem(imagem, numero, contador):
     Retorna o caminho relativo à pasta do dataset (ex.: "0/0_00001.png").
     """
 
-    pasta = PASTA_SAIDA / str(numero)
-
-    nome_arquivo = f"{numero}_{contador:05d}.png"
+    prefixo = "X" if numero == CLASSE_NAO_DIGITO else str(numero)
+    pasta = PASTA_SAIDA / prefixo
+    nome_arquivo = f"{prefixo}_{contador:05d}.png"
 
     caminho = pasta / nome_arquivo
 
     cv2.imwrite(str(caminho), imagem)
 
-    return f"{numero}/{nome_arquivo}"
+    return f"{prefixo}/{nome_arquivo}"
 
 
 def carregar_metadata():
@@ -271,8 +280,11 @@ def gerar_splits():
     for linha in linhas:
 
         source_id = linha["source_id"]
+        classe = linha["classe"].strip().upper()
+        if classe == "X":
+            continue
 
-        fontes_por_classe.setdefault(int(linha["classe"]), set()).add(source_id)
+        fontes_por_classe.setdefault(int(classe), set()).add(source_id)
         arquivos_por_fonte.setdefault(source_id, []).append(linha["arquivo"])
 
     gerador = random.Random(SEMENTE)
@@ -341,8 +353,8 @@ def limpar_dataset():
     Remove as imagens geradas, o metadata.csv e o splits.json.
     """
 
-    for numero in range(10):
-        for caminho in (PASTA_SAIDA / str(numero)).glob("*.png"):
+    for classe in [*range(10), "X"]:
+        for caminho in (PASTA_SAIDA / str(classe)).glob("*.png"):
             caminho.unlink()
 
     for caminho in (ARQUIVO_METADATA, ARQUIVO_SPLITS):
@@ -361,9 +373,9 @@ def avisar_imagens_sem_metadata(linhas):
 
     orfas = [
         caminho
-        for numero in range(10)
-        for caminho in (PASTA_SAIDA / str(numero)).glob("*.png")
-        if f"{numero}/{caminho.name}" not in registradas
+        for classe in [*range(10), "X"]
+        for caminho in (PASTA_SAIDA / str(classe)).glob("*.png")
+        if f"{classe}/{caminho.name}" not in registradas
     ]
 
     if orfas:
@@ -424,10 +436,11 @@ def executar():
 
     # Contador individual para cada classe (continua de onde parou).
     contadores = {
-        numero: proximo_contador(numero) for numero in range(10)
+        classe: proximo_contador(classe)
+        for classe in [*range(10), CLASSE_NAO_DIGITO]
     }
 
-    geradas = {numero: 0 for numero in range(10)}
+    geradas = {classe: 0 for classe in [*range(10), CLASSE_NAO_DIGITO]}
 
     print("=" * 50)
     print("PROCESSAMENTO DO DATASET")
@@ -437,7 +450,7 @@ def executar():
     print(f"Já processadas anteriormente: {len(arquivos) - len(pendentes)}")
     print(f"Pendentes: {len(pendentes)}")
 
-    print("\nDigite o número correspondente à imagem.")
+    print("\nDigite o número correspondente à imagem ou X para não-dígito.")
     print("Se o nome começar com o número (ex.: 7_foto.jpg),")
     print("pressione Enter para aceitar a sugestão.")
     print("Digite S para pular a fotografia.")
@@ -506,7 +519,8 @@ def executar():
 
             geradas[numero] += len(imagens)
 
-            print(f"Imagem salva na classe {numero}.")
+            nome_classe = "não-dígito (X)" if numero == "X" else numero
+            print(f"Imagem salva na classe {nome_classe}.")
             print(f"Total de imagens geradas: {len(imagens)}")
 
     except KeyboardInterrupt:
@@ -521,12 +535,9 @@ def executar():
 
     print("\nImagens geradas nesta execução, por classe:")
 
-    for numero in range(10):
-
-        print(
-            f"Número {numero}: "
-            f"{geradas[numero]} imagens"
-        )
+    for classe in [*range(10), CLASSE_NAO_DIGITO]:
+        nome = "não-dígito (X)" if classe == CLASSE_NAO_DIGITO else f"Número {classe}"
+        print(f"{nome}: {geradas[classe]} imagens")
 
     print(f"\nTotal de imagens nesta execução: {sum(geradas.values())}")
 
@@ -536,7 +547,7 @@ def executar():
 def ler_argumentos():
 
     parser = argparse.ArgumentParser(
-        description="Cria um dataset de dígitos 28x28 a partir de fotografias."
+        description="Cria um dataset de dígitos 28x28 e armazena símbolos em dataset/X."
     )
 
     parser.add_argument(
