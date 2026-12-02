@@ -129,7 +129,7 @@ class ModeloDigitos:
     def prever_lote(self, imagens):
         """
         imagens: uint8 (N, 28, 28), fundo preto e número branco.
-        Retorna as probabilidades (N, 10).
+        Retorna as probabilidades (N, 10): uma por dígito.
         """
 
         x = binarizar(np.asarray(imagens)).astype(np.float32)
@@ -154,7 +154,6 @@ class ModeloDigitos:
 
         probabilidades = self.prever_lote(imagem_28x28[np.newaxis])[0]
         digito = int(np.argmax(probabilidades))
-
         return digito, float(probabilidades[digito]), probabilidades
 
 
@@ -185,7 +184,10 @@ def executar(argumentos):
         digito, confianca, probabilidades = modelo.prever(imagem_28x28)
 
         top3 = np.argsort(probabilidades)[::-1][:3]
-        alternativas = ", ".join(f"{d}: {probabilidades[d] * 100:.1f}%" for d in top3)
+        alternativas = ", ".join(
+            f"{d}: {probabilidades[d] * 100:.1f}%"
+            for d in top3
+        )
 
         print(f"{caminho}: dígito {digito} (confiança {confianca * 100:.1f}%) | top 3 -> {alternativas}")
 
