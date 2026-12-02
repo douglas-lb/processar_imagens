@@ -34,7 +34,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from src.base_quadro import carregar_base, resumo, selecionar
+from src.base_quadro import (
+    carregar_base,
+    resumo,
+    selecionar,
+    verificar_requisitos_rejeicao,
+)
 from src.modelos import carregar_modelo
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -100,13 +105,14 @@ def figura_confusao(p, y, titulo, caminho):
         m[verdadeiro, previsto] += 1
     fig, ax = plt.subplots(figsize=(6, 5.5))
     ax.imshow(m, cmap="Blues")
+    rotulos = list(range(10))
     for i in range(10):
         for j in range(10):
             if m[i, j]:
                 ax.text(j, i, m[i, j], ha="center", va="center", fontsize=8,
                         color="white" if m[i, j] > m.max() / 2 else "black")
-    ax.set_xticks(range(10))
-    ax.set_yticks(range(10))
+    ax.set_xticks(range(10), rotulos)
+    ax.set_yticks(range(10), rotulos)
     ax.set_xlabel("previsto")
     ax.set_ylabel("verdadeiro")
     ax.set_title(titulo)
@@ -117,7 +123,7 @@ def figura_confusao(p, y, titulo, caminho):
 
 
 def figura_erros(x, p, y, arquivos, caminho, maximo=24):
-    dig = y >= 0
+    dig = y < 10
     erros = np.where(dig & (p.argmax(1) != y))[0]
     # Primeiro os erros mais confiantes: são os que a rejeição não pega.
     erros = erros[np.argsort(-p[erros].max(1))][:maximo]
@@ -165,6 +171,11 @@ def main():
 
     base = carregar_base(args.base)
     print(resumo(base))
+    avisos_rejeicao = verificar_requisitos_rejeicao(base)
+    if avisos_rejeicao:
+        print("\nAvisos da base de rejeição:")
+        for aviso in avisos_rejeicao:
+            print(f"- {aviso}")
     RES.mkdir(exist_ok=True)
 
     m_teste = base["conjunto"] == "teste"            # dígitos E símbolos do teste

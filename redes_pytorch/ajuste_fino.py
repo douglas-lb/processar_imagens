@@ -17,7 +17,7 @@ Cuidados:
     "esquecer" o MNIST nem decorar os poucos escritores de treino, cada época
     mistura os recortes do quadro (repetidos `--repeticoes` vezes, cada vez
     com um aumento diferente) com uma amostra nova do MNIST.
-  - Símbolos que não são dígitos (rótulo X) ficam de fora do treino.
+  - Símbolos não numéricos (rótulo X) ficam de fora do ajuste das 10 classes.
 
 Saídas:
   pesos/cnn_ajustada.pt

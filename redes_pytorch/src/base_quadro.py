@@ -36,7 +36,7 @@ import numpy as np
 
 CONJUNTOS = ("treino", "validacao", "teste")
 ROTULO_SIMBOLO = "X"          # símbolo que não é dígito (letra ou sinal)
-ROTULO_SIMBOLO_INT = -1       # como ele aparece no vetor de rótulos
+ROTULO_SIMBOLO_INT = -1       # símbolo usado apenas para rejeição
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +147,7 @@ def carregar_base(caminho_csv):
         "arquivo": np.array(arquivos),
     }
     conferir_separacao_por_escritor(base)
+    conferir_simbolos_rejeicao(base)
     return base
 
 
@@ -157,6 +158,39 @@ def conferir_separacao_por_escritor(base):
         if len(usados) > 1:
             raise ValueError(f"escritor {escritor} aparece em {sorted(usados)}: "
                              "a divisão precisa ser por escritor")
+
+
+def conferir_simbolos_rejeicao(base):
+    """Impede que símbolos sejam usados no treino das 10 classes."""
+    simbolos_treino = (base["y"] < 0) & (base["conjunto"] == "treino")
+    if np.any(simbolos_treino):
+        arquivos = sorted(str(a) for a in base["arquivo"][simbolos_treino])
+        raise ValueError(
+            "símbolos não numéricos aparecem no conjunto de treino: "
+            + ", ".join(arquivos)
+        )
+
+
+def verificar_requisitos_rejeicao(base):
+    """
+    Verifica os requisitos mínimos de símbolos para o teste de rejeição.
+
+    Retorna uma lista de avisos em vez de impedir a execução, pois a base pode
+    estar sendo construída durante a coleta.
+    """
+    simbolos = base["y"] < 0
+    n_simbolos = int(simbolos.sum())
+    n_escritores = int(len(np.unique(base["escritor"][simbolos])))
+    avisos = []
+    if n_simbolos < 50:
+        avisos.append(
+            f"Base tem {n_simbolos} símbolos; são necessários pelo menos 50."
+        )
+    if n_escritores < 3:
+        avisos.append(
+            f"Base tem {n_escritores} escritores de símbolos; são necessários pelo menos 3."
+        )
+    return avisos
 
 
 def selecionar(base, conjunto=None, digitos=True, condicao=None):

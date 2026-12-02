@@ -24,14 +24,14 @@ class MLP(nn.Module):
     todas. Por isso esperamos que ela sofra no teste de deslocamento.
     """
 
-    def __init__(self, ocultas=(256, 128), dropout=0.2):
+    def __init__(self, ocultas=(256, 128), dropout=0.2, num_classes=10):
         super().__init__()
         camadas = []
         entrada = 28 * 28
         for n in ocultas:
             camadas += [nn.Linear(entrada, n), nn.ReLU(), nn.Dropout(dropout)]
             entrada = n
-        camadas.append(nn.Linear(entrada, 10))
+        camadas.append(nn.Linear(entrada, num_classes))
         self.rede = nn.Sequential(*camadas)
 
     def forward(self, x):
@@ -53,7 +53,7 @@ class LeNet5(nn.Module):
     aqui dentro com F.pad.
     """
 
-    def __init__(self):
+    def __init__(self, num_classes=10):
         super().__init__()
         self.c1 = nn.Conv2d(1, 6, kernel_size=5)      # 32x32 -> 6 x 28x28
         self.s2 = nn.MaxPool2d(2)                     # -> 6 x 14x14
@@ -61,7 +61,7 @@ class LeNet5(nn.Module):
         self.s4 = nn.MaxPool2d(2)                     # -> 16 x 5x5
         self.c5 = nn.Conv2d(16, 120, kernel_size=5)   # -> 120 x 1x1
         self.f6 = nn.Linear(120, 84)
-        self.saida = nn.Linear(84, 10)
+        self.saida = nn.Linear(84, num_classes)
 
     def forward(self, x):
         x = F.pad(x, (2, 2, 2, 2))                    # 28x28 -> 32x32
@@ -112,7 +112,7 @@ class CNNEquipe(nn.Module):
     CPU do notebook (medido em experimentos/e1_modelos.py).
     """
 
-    def __init__(self, dropout=0.3):
+    def __init__(self, dropout=0.3, num_classes=10):
         super().__init__()
         self.extrator = nn.Sequential(
             bloco(1, 32), bloco(32, 32), nn.MaxPool2d(2),     # 28 -> 14
@@ -123,7 +123,7 @@ class CNNEquipe(nn.Module):
         self.classificador = nn.Sequential(
             nn.Flatten(),
             nn.Dropout(dropout),
-            nn.Linear(128, 10),
+            nn.Linear(128, num_classes),
         )
 
     def forward(self, x):
@@ -137,8 +137,8 @@ MODELOS = {
 }
 
 
-def criar_modelo(nome):
-    return MODELOS[nome]()
+def criar_modelo(nome, num_classes=10):
+    return MODELOS[nome](num_classes=num_classes)
 
 
 def contar_parametros(modelo):
