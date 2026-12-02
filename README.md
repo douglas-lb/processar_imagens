@@ -50,6 +50,11 @@ Como funciona (`percepcao.py`): ROI → menor canal de cor (pincel preto e azul 
 | **2. Modelo** | Treino, avaliação, previsão em arquivo; export **TFLite** para uso futuro em mobile | `treinar_modelo.py`, `avaliar.py`, `prever.py` |
 | **3. Câmera** | Reconhecimento em tempo real pela webcam | `camera_webcam.py` |
 
+Símbolos não numéricos não são treinados como uma 11ª classe. Na Base do Quadro,
+use `X` como rótulo e coloque esses recortes somente em escritores reservados
+para validação ou teste. A saída da rede continua tendo 10 classes e a rejeição
+é feita pela regra de Chow, pelo limiar de confiança e pela fusão temporal.
+
 > **Escopo:** o export TFLite (`modelos/digitos.tflite`) prepara um app mobile no futuro; **desenvolvimento de app mobile está fora do escopo** deste repositório.
 
 ## Requisitos

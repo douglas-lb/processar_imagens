@@ -37,6 +37,13 @@ python -m experimentos.e2_quadro --base ../base_quadro/base_quadro.csv # -> resu
 Recortes crus (traço escuro, fundo claro) são normalizados no estilo MNIST automaticamente;
 recortes 28×28 já normalizados pela percepção são usados como estão.
 
+Símbolos não numéricos continuam fazendo parte do modelo como dados de rejeição,
+não como uma 11ª classe. Use `rotulo=X` no CSV da Base do Quadro e coloque os
+símbolos somente em escritores de validação ou teste. O sistema de montagem do
+CSV rejeita automaticamente qualquer símbolo associado a um escritor de treino.
+Os símbolos são usados para medir falsos positivos e a regra de Chow; os três
+modelos permanecem com exatamente 10 saídas.
+
 ## Convenção de entrada dos modelos (IMPORTANTE para a percepção)
 Todos os modelos recebem `float32` com forma `(N, 1, 28, 28)`:
 - traço **branco (1.0)** sobre fundo **preto (0.0)**, valores em [0, 1] (pixel/255);
