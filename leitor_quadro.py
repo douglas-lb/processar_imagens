@@ -52,7 +52,7 @@ PASTA_CAPTURAS = PASTA / "capturas"
 #   acerto = +1, rejeição = 0, erro = -1
 #   => custo do erro  λe = 1 - (-1) = 2,  custo da rejeição λr = 1 - 0 = 1
 #   anunciar c* se P(c*|x) >= 1 - λr/λe = 0,5
-LIMIAR_CHOW = 0.5
+LIMIAR_CHOW = 0.99
 
 # A leitura exibida só muda quando a mesma leitura aparece em pelo menos
 # VOTOS_MINIMOS dos últimos JANELA_ESTABILIDADE quadros (evita "piscar").
@@ -115,7 +115,7 @@ class Fonte:
         # No Windows, o DirectShow abre a câmera bem mais rápido.
         backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if sys.platform == "win32" else [cv2.CAP_ANY]
         for backend in backends:
-            captura = cv2.VideoCapture(indice, backend)
+            captura = cv2.VideoCapture(1, backend)
             if not captura.isOpened():
                 captura.release()
                 continue
