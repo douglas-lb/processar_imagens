@@ -128,15 +128,15 @@ def listar_dataset(pasta):
 
     arquivos = []
 
-    for numero in range(NUM_CLASSES):
+    for classe in range(10):
 
-        pasta_classe = pasta / str(numero)
+        pasta_classe = pasta / str(classe)
 
         if not pasta_classe.is_dir():
             continue
 
         arquivos.extend(
-            f"{numero}/{caminho.name}"
+            f"{classe}/{caminho.name}"
             for caminho in sorted(pasta_classe.iterdir())
             if caminho.is_file() and caminho.suffix.lower() in EXTENSOES
         )
@@ -423,7 +423,7 @@ def exportar_tflite(modelo, caminho=CAMINHO_TFLITE):
 
 
 def contar_por_classe(y):
-    return [int(np.sum(y == numero)) for numero in range(NUM_CLASSES)]
+    return [int(np.sum(y == classe)) for classe in range(NUM_CLASSES)]
 
 
 def treinar(argumentos):
