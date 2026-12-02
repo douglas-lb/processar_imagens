@@ -2,6 +2,46 @@
 
 Pipeline em Python: **dataset próprio** → **CNN (TensorFlow/Keras)** → **inferência e webcam**. As imagens são normalizadas para o padrão **MNIST** (28×28, fundo preto, número branco).
 
+## Leitor do quadro (sistema ao vivo)
+
+Lê **sequências de dígitos** escritas no quadro branco (várias linhas, vários dígitos por linha) usando a CNN da equipe (`redes_pytorch/pesos/cnn.pt`, ou `cnn_ajustada.pt` se existir).
+
+Instalação mínima (não precisa de TensorFlow):
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Linux/Mac: source .venv/bin/activate
+pip install numpy opencv-python
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+```
+
+Uso:
+
+```bash
+python leitor_quadro.py                    # câmera 0
+python leitor_quadro.py --camera 1         # outra câmera
+python leitor_quadro.py --video aula.mp4   # vídeo gravado (mesmo código do ao vivo)
+python leitor_quadro.py --imagem foto.jpg  # uma foto
+python leitor_quadro.py --imagem foto.jpg --teste capturas/saida.png   # sem janela
+```
+
+Na tela: caixa em cada dígito com rótulo e confiança (`?` em vermelho quando rejeitado), a leitura de cada linha embaixo, o FPS e os tempos da percepção e da CNN.
+
+| Tecla | Ação |
+| --- | --- |
+| `r` | marcar com o mouse a área do quadro (ROI) e confirmar com Enter |
+| `x` | voltar para a imagem inteira |
+| `d` | modo depuração: imagem binarizada + recortes 28×28 entregues à CNN |
+| `+` / `-` | limiarização mais/menos exigente (constante C) |
+| `]` / `[` | contraste mínimo maior/menor (ignorar resquícios de escrita) |
+| espaço | pausar |
+| `s` | salvar quadro original, anotado e recortes em `capturas/` |
+| `q` / Esc | sair |
+
+Os ajustes ficam em `config_leitor.json` e são reaproveitados na próxima execução.
+
+Como funciona (`percepcao.py`): ROI → menor canal de cor (pincel preto e azul ficam igualmente escuros) → limiarização adaptativa invertida → abertura/fechamento → componentes conexos → filtros (tamanho, borda, contraste, manchas) → junção de fragmentos → agrupamento em linhas → normalização MNIST (engrossa o traço até ~1/7 da altura, maior lado 20 px preservando a proporção, centro de massa em 28×28). Decisão: anuncia o dígito se `P(c*|x) ≥ 0,5` (regra de Chow com os custos da Tabela 3); a leitura de cada linha só muda quando se repete na maioria dos últimos 7 quadros.
+
 ## Visão geral
 
 | Etapa | O que faz | Scripts principais |

@@ -33,8 +33,18 @@ class ModeloPyTorch:
         self.modelo = carregar_modelo(arquitetura, caminho)   # já em modo eval
 
     def prever_lote(self, imagens):
-        """imagens uint8 (N, 28, 28) -> probabilidades P(c|x) (N, 10)."""
-        x = np.asarray(imagens, dtype=np.float32) / 255.0
+        """
+        imagens (N, 28, 28) -> probabilidades P(c|x) (N, 10).
+
+        Aceita uint8 em 0..255 ou float em [0, 1] (saída de percepcao.py).
+        """
+        imagens = np.asarray(imagens)
+        if len(imagens) == 0:
+            return np.zeros((0, 10), np.float32)
+        if imagens.dtype == np.uint8:
+            x = imagens.astype(np.float32) / 255.0
+        else:
+            x = imagens.astype(np.float32)
         with torch.no_grad():
             z = self.modelo(torch.from_numpy(x).unsqueeze(1))
             return torch.softmax(z, dim=1).numpy()
