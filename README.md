@@ -1,11 +1,6 @@
 # Reconhecimento de dígitos manuscritos (0–9)
 
-Pipeline em Python: **dataset próprio** → **CNN** → **inferência e webcam**. As imagens são normalizadas para o padrão **MNIST** (28×28, fundo preto, número branco).
-
-O repositório tem dois conjuntos de modelos:
-
-- **CNN da equipe (PyTorch)**, em `redes_pytorch/`: é a usada pelo **leitor do quadro** (`leitor_quadro.py`), o sistema final.
-- **CNN em TensorFlow/Keras** (`treinar_modelo.py`): pipeline inicial de dataset, avaliação e webcam de um dígito (`camera_webcam.py`).
+Pipeline em Python: **dataset próprio** → **CNN (TensorFlow/Keras)** → **inferência e webcam**. As imagens são normalizadas para o padrão **MNIST** (28×28, fundo preto, número branco).
 
 ## Leitor do quadro (sistema ao vivo)
 
@@ -45,9 +40,7 @@ Na tela: caixa em cada dígito com rótulo e confiança (`?` em vermelho quando 
 
 Os ajustes ficam em `config_leitor.json` e são reaproveitados na próxima execução.
 
-Como funciona (`percepcao.py`): ROI → menor canal de cor (pincel preto e azul ficam igualmente escuros) → limiarização adaptativa invertida → abertura/fechamento → componentes conexos → filtros (tamanho, borda, contraste, manchas) → junção de fragmentos → agrupamento em linhas → normalização MNIST (engrossa o traço até ~1/7 da altura, maior lado 20 px preservando a proporção, centro de massa em 28×28). Decisão (`leitor_quadro.py`): anuncia o dígito se `P(c*|x) ≥ 0,99` (`LIMIAR_CHOW`, ajustável com `--limiar`); abaixo disso mostra `?`. Dígitos encostados (caixa larga demais) também não são anunciados. O limiar teórico da regra de Chow com os custos da Tabela 3 seria 0,5, mas o código usa 0,99 porque as probabilidades da rede não são calibradas. A leitura de cada linha só muda quando se repete em pelo menos 4 dos últimos 7 quadros.
-
-Acurácias da CNN da equipe no teste do MNIST (`redes_pytorch/resultados/e1_tabela.md`): MLP 98,41%, LeNet-5 98,90%, CNN sem aumento de dados 99,37% e **CNN da equipe 99,64%**. Os resultados do ajuste fino e do E2 na Base do Quadro são gerados localmente (ver `redes_pytorch/README.md`) e não estão versionados.
+Como funciona (`percepcao.py`): ROI → menor canal de cor (pincel preto e azul ficam igualmente escuros) → limiarização adaptativa invertida → abertura/fechamento → componentes conexos → filtros (tamanho, borda, contraste, manchas) → junção de fragmentos → agrupamento em linhas → normalização MNIST (engrossa o traço até ~1/7 da altura, maior lado 20 px preservando a proporção, centro de massa em 28×28). Decisão: anuncia o dígito se `P(c*|x) ≥ 0,5` (regra de Chow com os custos da Tabela 3); a leitura de cada linha só muda quando se repete na maioria dos últimos 7 quadros.
 
 ## Visão geral
 
@@ -55,9 +48,7 @@ Acurácias da CNN da equipe no teste do MNIST (`redes_pytorch/resultados/e1_tabe
 | --- | --- | --- |
 | **1. Dataset** | Fotografias → rotulagem → `dataset/` + `metadata.csv` + `splits.json` | `processar.py`, `preprocess.py` |
 | **2. Modelo** | Treino, avaliação, previsão em arquivo; export **TFLite** para uso futuro em mobile | `treinar_modelo.py`, `avaliar.py`, `prever.py` |
-| **3. Câmera** | Reconhecimento em tempo real de um dígito pela webcam | `camera_webcam.py` |
-| **4. Leitor do quadro** | Sequências de dígitos no quadro, com CNN da equipe (PyTorch) | `leitor_quadro.py`, `percepcao.py`, `modelo_pytorch.py` |
-| **5. Redes e experimentos** | MLP, LeNet-5, CNN, ajuste fino e experimentos E1/E2 | `redes_pytorch/` |
+| **3. Câmera** | Reconhecimento em tempo real pela webcam | `camera_webcam.py` |
 
 Símbolos não numéricos não são treinados como uma 11ª classe. Na Base do Quadro,
 use `X` como rótulo e coloque esses recortes somente em escritores reservados
@@ -72,7 +63,7 @@ para validação ou teste. A saída da rede continua tendo 10 classes e a rejei�
 - **TensorFlow 2.21** suporta Python **3.10–3.13**; **não instala em Python 3.14** (e versões futuras podem demorar).
 - Webcam: desktop com interface gráfica; no Linux, usuário no grupo `video`.
 
-Dependências listadas em `requirements.txt`: OpenCV, NumPy, TensorFlow, scikit-learn, Matplotlib e PyTorch (`torch`, usado pela CNN da equipe no leitor do quadro e em `camera_webcam.py --cnn-equipe`). Para só rodar o `leitor_quadro.py`, bastam NumPy, OpenCV e PyTorch (ver a seção do leitor).
+Dependências listadas em `requirements.txt`: OpenCV, NumPy, TensorFlow, scikit-learn, Matplotlib.
 
 ## Configuração do ambiente
 
@@ -113,8 +104,6 @@ fotos/  →  processar.py  →  dataset/ + splits.json
         avaliar.py  →  métricas e modelos/matriz_confusao.png
                 ↓
         prever.py <imagem>  |  camera_webcam.py
-
-redes_pytorch/pesos/cnn.pt  →  leitor_quadro.py  (sequências de dígitos no quadro)
 ```
 
 ### 1. Dataset a partir de fotos
@@ -156,8 +145,6 @@ Artefatos em `modelos/`:
 
 A acurácia reportada deve vir de `digitos_info.json` ou de `avaliar.py`, não de estimativas manuais.
 
-O `digitos_info.json` versionado descreve o último treino em Keras, feito no **dataset próprio** (4.500 treino / 540 validação / 540 teste, 30 épocas): acurácia de teste de **97,78%**. Esse valor não é o da CNN da equipe em PyTorch avaliada no MNIST (99,64%, ver `redes_pytorch/resultados/e1_tabela.md`).
-
 ### 3. Avaliar
 
 ```bash
@@ -186,14 +173,12 @@ Escreva um dígito com caneta escura em papel claro e enquadre na área indicada
 python camera_webcam.py
 python camera_webcam.py --camera 1 --limiar 0.80
 python camera_webcam.py --keras    # força Keras; --tflite força TFLite
-python camera_webcam.py --cnn-equipe # usa a CNN da equipe em PyTorch (redes_pytorch/pesos/cnn.pt)
 python camera_webcam.py --roi 0.80 # quadro inicial maior/menor (0.40–0.92)
 ```
 
 - Teclas: `q` sai; `s` salva; `h` liga/desliga espelho; `+` / `-` ajusta o tamanho do quadro verde.
 - Por padrão usa TFLite se `modelos/digitos.tflite` existir.
-- O limiar de confiança padrão desta câmera é **0,80** (`--limiar`); o do leitor do quadro (`leitor_quadro.py`) é **0,99**.
-- A imagem começa **sem espelho** (espelhar inverte os dígitos); use `h` ou `--espelho` para espelhar. `--sem-espelho` é mantido só por compatibilidade.
+- A imagem começa **espelhada**; use `h` ou `--sem-espelho` se o lado parecer invertido.
 - O quadro verde começa maior (~75% do menor lado). Coloque o **dígito inteiro** dentro dele — se só o haste do 4 entrar, o modelo vê um 1.
 - Prefira **papel claro + caneta escura**. A câmera detecta a folha, binariza com limiar adaptativo e só confirma após frames estáveis. Confira a miniatura **entrada 28x28**: o dígito precisa aparecer inteiro.
 
@@ -222,25 +207,13 @@ processar_imagens/
 │   ├── digitos.tflite
 │   ├── digitos_info.json
 │   └── matriz_confusao.png
-├── nao_formatada/            # fotos originais (números e símbolos) ainda não processadas
-├── capturas/                 # salvamentos da webcam e do leitor (ignorado no Git)
-├── redes_pytorch/            # MLP, LeNet-5, CNN da equipe, ajuste fino e experimentos E1/E2
-│   ├── pesos/                # cnn.pt, cnn_sem_aumento.pt, lenet5.pt, mlp.pt
-│   ├── resultados/           # tabelas, históricos e figuras do E1
-│   ├── src/ e experimentos/
-│   └── README.md
-├── config_leitor.json        # gerado pelo leitor do quadro (ROI, C, contraste)
+├── capturas/                 # salvamentos da webcam (ignorado no Git)
 ├── preprocess.py
 ├── processar.py
 ├── treinar_modelo.py
 ├── avaliar.py
 ├── prever.py
 ├── camera_webcam.py
-├── percepcao.py              # percepção do quadro (binarização, componentes, recortes 28×28)
-├── leitor_quadro.py          # leitor ao vivo de sequências de dígitos
-├── modelo_pytorch.py         # adaptador da CNN da equipe para a câmera/leitor
-├── launch-reconhecedor-digitos.sh
-├── ia_2026_2_PP02.pdf        # enunciado do trabalho
 ├── requirements.txt
 └── README.md
 ```
